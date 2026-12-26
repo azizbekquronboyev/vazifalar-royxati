@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vazifalar ro‘yxati</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17243a;font:16px/1.5 system-ui,sans-serif}main{width:min(680px,92%);margin:6vh auto;background:white;border:1px solid #dbe3ed;border-radius:24px;padding:clamp(20px,5vw,42px);box-shadow:0 16px 45px #17243a12}h1{font-size:clamp(2rem,6vw,3rem);letter-spacing:-.055em;line-height:1.1;margin:8px 0}p{color:#52637a}.label{color:#16745b;font-size:.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}form{display:flex;gap:8px;margin:26px 0 18px}input[type=text]{min-width:0;flex:1;border:1px solid #bcc9d9;border-radius:12px;padding:12px;font:inherit}button{border:1px solid #cbd5e1;border-radius:10px;background:white;color:inherit;padding:9px 14px;font:inherit;cursor:pointer}button:hover{background:#eaf4f0}button:focus-visible,input:focus-visible{outline:3px solid #35a987;outline-offset:2px}.add,button[aria-pressed=true]{background:#176b55;color:white;border-color:#176b55}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{font-size:.88rem}.stats{font-size:.9rem;margin:18px 0;color:#52637a}ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #e1e7ef}li label{display:flex;align-items:center;gap:12px;flex:1;min-width:0}li input{width:20px;height:20px;accent-color:#176b55;flex-shrink:0}li span{overflow-wrap:anywhere}.done span{text-decoration:line-through;color:#65758b}.remove{font-size:.8rem;color:#a12232;padding:6px 10px}.empty{padding:20px;background:#f5f8fb;border-radius:12px;text-align:center}.foot{font-size:.8rem;margin-top:25px} @media(max-width:400px){form{flex-direction:column}}
+</style>
+</head>
+<body><main>
+<div class="label">Kundalik reja</div>
+<h1>Vazifalar ro‘yxati</h1>
+<p>Bugungi ishlaringizni yozing va bajarilganlarini belgilang.</p>
+<form id="task-form"><input id="task-input" type="text" maxlength="200" placeholder="Yangi vazifa..." aria-label="Yangi vazifa" required><button class="add" type="submit">Qo‘shish</button></form>
+<div class="filters" aria-label="Vazifalarni saralash">
+<button type="button" data-filter="all" aria-pressed="true">Barchasi</button>
+<button type="button" data-filter="active" aria-pressed="false">Bajarilmagan</button>
+<button type="button" data-filter="done" aria-pressed="false">Bajarilgan</button>
+</div>
+<div id="stats" class="stats" aria-live="polite"></div>
+<ul id="tasks"></ul><p id="empty" class="empty">Hozircha vazifalar yo‘q.</p>
+<p class="foot" id="storage-note">Vazifalar shu brauzerda saqlanadi.</p>
+</main>
+<script>
+const key='uz-task-list-v1';
+let tasks=[];
+try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))tasks=saved.filter(t=>t&&typeof t.id==='string'&&typeof t.text==='string'&&typeof t.done==='boolean')}catch(e){}
+let filter='all', counter=0;
+const input=document.getElementById('task-input'), list=document.getElementById('tasks');
+function save(){try{localStorage.setItem(key,JSON.stringify(tasks))}catch(e){document.getElementById('storage-note').textContent='Brauzer saqlashga ruxsat bermadi. O‘zgarishlar vaqtincha saqlanadi.'}}
+function render(){
+ list.replaceChildren();
+ const visible=tasks.filter(t=>filter==='all'||(filter==='done'?t.done:!t.done));
+ for(const task of visible){
+  const li=document.createElement('li'), label=document.createElement('label'), check=document.createElement('input'), name=document.createElement('span'), remove=document.createElement('button');
+  if(task.done)li.className='done';
+  check.type='checkbox';check.checked=task.done;name.textContent=task.text;
+  check.addEventListener('change',()=>{task.done=check.checked;save();render()});
+  remove.type='button';remove.className='remove';remove.textContent='O‘chirish';remove.setAttribute('aria-label',task.text+' vazifasini o‘chirish');
+  remove.addEventListener('click',()=>{tasks=tasks.filter(t=>t.id!==task.id);save();render()});
+  label.append(check,name);li.append(label,remove);list.append(li);
+ }
+ const done=tasks.filter(t=>t.done).length;
+ document.getElementById('stats').textContent='Jami: '+tasks.length+' · Bajarilgan: '+done;
+ const empty=document.getElementById('empty');empty.hidden=visible.length>0;empty.textContent=tasks.length?'Bu bo‘limda vazifalar yo‘q.':'Hozircha vazifalar yo‘q.';
+}
+document.getElementById('task-form').addEventListener('submit',e=>{e.preventDefault();const value=input.value.trim();if(!value)return;tasks.push({id:Date.now().toString(36)+'-'+(++counter)+'-'+Math.random().toString(36).slice(2),text:value,done:false});input.value='';save();render();input.focus()});
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{filter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render()}));
+render();
+</script>
+</body></html>
